@@ -79,6 +79,9 @@ export async function executeCommand(
     if (projectDir) {
       logCommand(projectDir, {
         sessionId,
+        host: connection.config.host,
+        username: connection.config.username,
+        alias: connection.config.alias,
         command,
         result: "blocked",
         exitCode: 1,
@@ -108,6 +111,9 @@ export async function executeCommand(
     if (projectDir) {
       logCommand(projectDir, {
         sessionId,
+        host: connection.config.host,
+        username: connection.config.username,
+        alias: connection.config.alias,
         command,
         result: "blocked",
         exitCode: 1,
@@ -140,6 +146,9 @@ export async function executeCommand(
     if (projectDir) {
       logCommand(projectDir, {
         sessionId,
+        host: connection.config.host,
+        username: connection.config.username,
+        alias: connection.config.alias,
         command,
         result: "blocked",
         exitCode: 1,
@@ -180,6 +189,9 @@ export async function executeCommand(
     if (projectDir) {
       logCommand(projectDir, {
         sessionId,
+        host: connection.config.host,
+        username: connection.config.username,
+        alias: connection.config.alias,
         command: execCommand,
         result: validation.level === "risky" ? "approved" : "success",
         exitCode: execResult.code ?? 1,
@@ -206,6 +218,9 @@ export async function executeCommand(
     if (projectDir) {
       logCommand(projectDir, {
         sessionId,
+        host: connection.config.host,
+        username: connection.config.username,
+        alias: connection.config.alias,
         command: execCommand,
         result: "error",
         exitCode: 1,
@@ -311,6 +326,9 @@ export async function executeCommandStream(
     if (projectDir) {
       logCommand(projectDir, {
         sessionId,
+        host: connection.config.host,
+        username: connection.config.username,
+        alias: connection.config.alias,
         command: execCommand,
         result: validation.level === "risky" ? "approved" : "success",
         exitCode: execResult.code ?? 1,
@@ -338,6 +356,9 @@ export async function executeCommandStream(
     if (projectDir) {
       logCommand(projectDir, {
         sessionId,
+        host: connection.config.host,
+        username: connection.config.username,
+        alias: connection.config.alias,
         command: execCommand,
         result: "error",
         exitCode: 1,

@@ -37,6 +37,16 @@ const READ_ONLY_ACTIONS = new Set([
   "ssh_security_policy",
 ])
 
+/** Actions that mutate state or reach remote hosts — require permission.assert */
+const MUTATING_ACTIONS = new Set([
+  "ssh_connect",
+  "ssh_exec",
+  "ssh_exec_batch",
+  "ssh_upload",
+  "ssh_download",
+  "ssh_security_policy_modify",
+])
+
 function systemPrompt(mode: SecurityMode): string {
   return [
     "## SSH Access Plugin (opencode-ssh)",
@@ -152,7 +162,39 @@ export async function registerSshHooks(
   // Pre-execution validation (additional safety net)
   // ═══════════════════════════════════════════════════════════════
   await track(
-    ctx.tool.hook("execute.before", (event) => {
+    ctx.tool.hook("execute.before", async (event) => {
+      const toolName = event.tool
+      if (!isSshToolName(toolName)) return
+
+      const action = toEffectiveName(toolName)
+
+      // ═══════════════════════════════════════════════════════════════
+      // Permission assert for mutating/remote actions
+      // Called BEFORE validation so user can deny before any work
+      // ═══════════════════════════════════════════════════════════════
+      if (MUTATING_ACTIONS.has(action)) {
+        const input = event.input as Record<string, unknown> | undefined
+        const sessionId = input?.session_id as string | undefined
+        const host = input?.host as string | undefined
+        const resource = sessionId ?? host ?? "*"
+
+        // ssh_security_policy_modify is NEVER saved — user must confirm every time
+        const save = action === "ssh_security_policy_modify" ? [] : [resource]
+
+        await (ctx.permission as any).assert({
+          sessionID: event.sessionID,
+          agent: event.agent,
+          source: { type: "tool", messageID: event.messageID, id: event.id },
+          action,
+          resources: [resource],
+          save,
+          metadata: { input: event.input },
+        })
+      }
+
+      // ═══════════════════════════════════════════════════════════════
+      // Command validation (only for exec/exec_batch)
+      // ═══════════════════════════════════════════════════════════════
       if (!isSshTool(event.tool, ["exec", "exec_batch"])) return
 
       const args = event.input as { command?: string }

@@ -8,5 +8,5 @@
  */
 
 // BEGIN GENERATED: PLUGIN_VERSION (scripts/sync-version.cjs)
-export const PLUGIN_VERSION = "2.1.4"
+export const PLUGIN_VERSION = "2.1.5"
 // END GENERATED: PLUGIN_VERSION
