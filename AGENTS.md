@@ -25,13 +25,15 @@ This script syncs the version to:
 
 ### Required Steps for Release
 
+Release branches must follow the pattern `release/vX.Y.Z` (for example `release/v2.1.6`).
+
 ```bash
 # 1. Ensure you're on main with latest changes
 git checkout main
 git pull
 
-# 2. Create feature/fix branch
-git checkout -b feat/your-feature
+# 2. Create release branch with the version pattern
+git checkout -b release/vX.Y.Z
 
 # 3. Make changes, bump version in package.json, then:
 bun run version:sync  # ⚠️ MANDATORY - syncs version to src/version.ts and marketplace.json
@@ -39,7 +41,7 @@ bun run version:sync  # ⚠️ MANDATORY - syncs version to src/version.ts and m
 # 4. Commit version bump (verify sync worked!)
 git add -A
 git commit -m "chore: bump version to X.Y.Z"
-git push origin feat/your-feature
+git push origin release/vX.Y.Z
 
 # 5. Open PR → wait for CI to pass ✅
 # Branch protection requires CI to pass before merge
@@ -89,9 +91,9 @@ npm run test         # Run tests with bun test
 npm run build        # Build (runs version:sync + tsc)
 bun run version:sync # Sync package.json version to src/version.ts and marketplace.json
 
-# Release preparation (in feature branch)
+# Release preparation (in release branch)
 bun run version:sync  # After editing package.json version
 git add -A && git commit -m "chore: bump version to X.Y.Z"
-git push origin feat/your-feature
+git push origin release/vX.Y.Z
 # Open PR → wait for CI ✅ → merge → auto publish
 ```

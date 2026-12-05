@@ -81,7 +81,7 @@ export type SshToolDefinition<S extends Record<string, PropSpec>> = {
   name: string
   description: string
   input: SshToolInput
-  options: { namespace: string; permission: string }
+  options: { namespace: string; permission: string; codemode?: boolean }
   execute: (args: ArgsOf<S>, context: ToolContext) => Promise<ToolOutput>
 }
 
@@ -174,7 +174,7 @@ function defineTool<S extends Record<string, PropSpec>>(
     // `namespace` places the tool under the `ssh` namespace so the host
     // exposes it as `ssh_<name>`; `permission` names the exact action the
     // permission hook evaluates (the effective id).
-    options: { namespace: SSH_NAMESPACE, permission: spec.permission },
+    options: { namespace: SSH_NAMESPACE, permission: spec.permission, codemode: false },
     execute: spec.execute,
   }
 }
