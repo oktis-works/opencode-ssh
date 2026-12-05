@@ -21,13 +21,20 @@ function createFakeContext() {
       return Promise.resolve({ dispose: () => Promise.resolve() })
     }
 
+  const permissionAsserts: any[] = []
   const ctx = {
     session: { hook: register("session") },
-    permission: { hook: register("permission") },
+    permission: {
+      hook: register("permission"),
+      assert: async (input: any) => {
+        permissionAsserts.push(input)
+        return { id: "perm_" + Math.random().toString(36).slice(2), effect: "allow" }
+      },
+    },
     tool: { hook: register("tool") },
   } as unknown as Parameters<typeof registerSshHooks>[0]
 
-  return { ctx, registered }
+  return { ctx, registered, permissionAsserts }
 }
 
 async function evaluate(
@@ -129,9 +136,10 @@ describe("session context hook — system prompt", () => {
 
 describe("tool execute.before — command validation", () => {
   async function before(tool: string, input: unknown) {
-    const { ctx, registered } = createFakeContext()
+    const { ctx, registered, permissionAsserts } = createFakeContext()
     await registerSshHooks(ctx, { mode: "full" })
-    registered.tool["execute.before"]?.({ tool, input })
+    await registered.tool["execute.before"]?.({ tool, sessionID: "sess_test", input })
+    return permissionAsserts
   }
 
   test("destructive commands are blocked before execution", async () => {
@@ -156,14 +164,41 @@ describe("tool execute.before — command validation", () => {
     ).toThrow("COMMAND NOT ALLOWED")
   })
 
-  test("safe commands pass through", async () => {
-    await before("ssh_exec", { command: "echo hi" })
-    await before("ssh.exec", { command: "echo hi" })
+  test("safe commands pass through with permission assert", async () => {
+    const asserts = await before("ssh_exec", { command: "echo hi" })
+    // mutating action triggers permission.assert
+    expect(asserts.length).toBe(1)
+    expect(asserts[0].action).toBe("ssh_exec")
+    expect(asserts[0].sessionID).toBeDefined()
+    expect(asserts[0].resources).toEqual(["*"])
   })
 
-  test("non-exec tools and non-ssh tools are ignored", async () => {
-    await before("ssh_connect", { host: "example.com" })
-    await before("read", { command: "rm -rf /" })
+  test("non-exec mutating tools trigger permission assert", async () => {
+    const asserts = await before("ssh_connect", { host: "example.com", username: "root" })
+    expect(asserts.length).toBe(1)
+    expect(asserts[0].action).toBe("ssh_connect")
+    expect(asserts[0].resources).toEqual(["example.com"])
+  })
+
+  test("non-ssh tools are ignored (no permission assert)", async () => {
+    const asserts = await before("read", { command: "rm -rf /" })
+    expect(asserts.length).toBe(0)
+  })
+
+  test("security_policy_modify triggers assert with save=[]", async () => {
+    const asserts = await before("ssh_security_policy_modify", { action: "add_blocklist", pattern: "rm -rf" })
+    expect(asserts.length).toBe(1)
+    expect(asserts[0].action).toBe("ssh_security_policy_modify")
+    expect(asserts[0].save).toEqual([])
+  })
+
+  test("read-only tools do NOT trigger permission assert", async () => {
+    const { ctx, registered, permissionAsserts } = createFakeContext()
+    await registerSshHooks(ctx, { mode: "full" })
+    registered.tool["execute.before"]?.({ tool: "ssh_list_sessions", input: {} })
+    registered.tool["execute.before"]?.({ tool: "ssh_check_command", input: { command: "ls" } })
+    registered.tool["execute.before"]?.({ tool: "ssh_audit_log", input: {} })
+    expect(permissionAsserts.length).toBe(0)
   })
 })
 

@@ -7,6 +7,12 @@ export interface AuditEntry {
   timestamp: string
   /** Session identifier (host@user) */
   sessionId: string
+  /** Target host */
+  host?: string
+  /** SSH username */
+  username?: string
+  /** Connection alias (if set via ssh_connect) */
+  alias?: string
   /** Command executed */
   command: string
   /** Result of the command */
@@ -127,8 +133,11 @@ export function formatAuditLog(entries: AuditEntry[]): string {
       ? `${entry.duration}ms`
       : `${(entry.duration / 1000).toFixed(1)}s`
 
+    const hostPart = entry.host ? entry.host : "?"
+    const userPart = entry.username ? entry.username : "?"
+    const aliasPart = entry.alias ? ` (${entry.alias})` : ""
     lines.push(
-      `${icon} **${entry.timestamp}** | ${entry.sessionId} | \`${entry.command}\``,
+      `${icon} **${entry.timestamp}** | ${entry.sessionId} | ${hostPart}@${userPart}${aliasPart} | \`${entry.command}\``,
     )
 
     const details: string[] = []
