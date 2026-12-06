@@ -1,5 +1,5 @@
 import { Client, type ConnectConfig } from "ssh2"
-import { readFileSync, existsSync } from "fs"
+import { readFileSync, existsSync, readdirSync, statSync } from "fs"
 import { resolve as pathResolve } from "path"
 import { escapeShellArg } from "./sanitizer.js"
 import { verifyHostKey } from "./known_hosts.js"
@@ -160,6 +160,17 @@ export class SshConnection {
         : pathResolve(process.env.HOME || "", ".ssh", "id_rsa")
 
       if (!existsSync(keyPath)) {
+        const sshDir = pathResolve(process.env.HOME || "", ".ssh")
+        const availableKeys = listPrivateKeys(sshDir)
+        if (availableKeys.length > 0) {
+          const keysList = availableKeys.map((k) => `  - ${k}`).join("\n")
+          throw new Error(
+            `SSH key not found: ${keyPath}\n\n` +
+            `Chaves privadas disponíveis em ${sshDir}:\n${keysList}\n\n` +
+            `Use a tool \`question\` do OpenCode para perguntar ao usuário qual chave usar, ` +
+            `então chame ssh_connect com \`key_path\` definido para a chave escolhida.`
+          )
+        }
         throw new Error(`SSH key not found: ${keyPath}`)
       }
 
@@ -355,5 +366,30 @@ export class SshConnection {
       connectedAt: this._connectedAt?.toISOString(),
       lastActivity: this._lastActivity?.toISOString(),
     }
+  }
+}
+
+/**
+ * Lista arquivos de chave privada em um diretório .ssh.
+ * Ignora arquivos .pub, known_hosts, config e diretórios.
+ */
+function listPrivateKeys(sshDir: string): string[] {
+  if (!existsSync(sshDir)) return []
+  try {
+    return readdirSync(sshDir)
+      .filter((name) => {
+        if (name.endsWith(".pub")) return false
+        if (name === "known_hosts" || name === "known_hosts.old") return false
+        if (name === "config") return false
+        const full = pathResolve(sshDir, name)
+        try {
+          return statSync(full).isFile()
+        } catch {
+          return false
+        }
+      })
+      .sort()
+  } catch {
+    return []
   }
 }
