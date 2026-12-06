@@ -1,6 +1,6 @@
 {
   "name": "@oktis-works/opencode-ssh",
-  "version": "2.1.6",
+  "version": "2.2.0",
   "description": "SSH access plugin for OpenCode - secure remote command execution with command blocking",
   "type": "module",
   "main": "dist/index.js",
@@ -51,7 +51,7 @@
     "zod": "^3.23.0"
   },
   "devDependencies": {
-    "@opencode/plugin": "^2.0.18",
+    "@opencode/plugin": "^2.4.5",
     "@types/bun": "latest",
     "@types/ssh2": "^1.11.0",
     "typescript": "^5.5.0"
